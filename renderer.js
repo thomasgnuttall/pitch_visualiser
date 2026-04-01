@@ -25,6 +25,11 @@ class PitchRenderer {
     this.MARGIN_TOP = 10;
     this.MARGIN_BOTTOM = 30;
 
+    // Waveform overlay
+    this._waveformPeaks = null;  // Float32Array of peak amplitudes (one per bucket)
+    this._waveformDuration = 0;
+    this.showWaveform = false;
+
     // Active svaras (those with prominent gridlines); Sa and Pa on by default
     this.activeSvaras = new Set(['Sa', 'Pa']);
     this._tickHits = [];   // [{baseName, y}] — rebuilt each draw for click detection
@@ -293,6 +298,17 @@ class PitchRenderer {
     if (this.onViewChange) this.onViewChange();
   }
 
+  /**
+   * Set pre-computed waveform peak data for background rendering.
+   * @param {Float32Array} peaks  – absolute peak amplitude per bucket (0..1)
+   * @param {number} duration     – total audio duration in seconds
+   */
+  setWaveform(peaks, duration) {
+    this._waveformPeaks = peaks;
+    this._waveformDuration = duration;
+    this.requestDraw();
+  }
+
   setTonic(tonic) {
     this.tonic = tonic;
     this.requestDraw();
@@ -400,6 +416,9 @@ class PitchRenderer {
     const plotW = plotR - plotL;
     const plotH = plotB - plotT;
 
+    const visStart = this.viewStartTime;
+    const visEnd   = this.viewStartTime + this.viewDuration;
+
     // Background
     ctx.fillStyle = '#06001e';
     ctx.fillRect(0, 0, w, h);
@@ -420,6 +439,45 @@ class PitchRenderer {
         ctx.stroke();
         ctx.setLineDash([]);
       }
+    }
+
+    // --- Waveform background ---
+    if (this.showWaveform && this._waveformPeaks && this._waveformDuration > 0) {
+      const peaks   = this._waveformPeaks;
+      const numBuckets = peaks.length;
+      const bucketDur  = this._waveformDuration / numBuckets;
+
+      // Map visible time range to bucket indices
+      const bStart = Math.max(0, Math.floor(visStart / bucketDur));
+      const bEnd   = Math.min(numBuckets - 1, Math.ceil((visStart + this.viewDuration) / bucketDur));
+
+      // Downsample if more buckets than pixels
+      const visibleBuckets = bEnd - bStart + 1;
+      const bStep = Math.max(1, Math.floor(visibleBuckets / (plotW * 2)));
+
+      const midY = plotT + plotH / 2;
+
+      ctx.beginPath();
+      // Upper half (positive)
+      for (let b = bStart; b <= bEnd; b += bStep) {
+        const t = (b + 0.5) * bucketDur;
+        const x = this._timeToX(t);
+        const amp = peaks[b];
+        const y = midY - amp * (plotH / 2);
+        if (b === bStart) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      // Lower half (mirror, walk backwards)
+      for (let b = Math.min(bEnd, bStart + Math.floor(visibleBuckets / bStep) * bStep); b >= bStart; b -= bStep) {
+        const t = (b + 0.5) * bucketDur;
+        const x = this._timeToX(t);
+        const amp = peaks[b];
+        const y = midY + amp * (plotH / 2);
+        ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(120, 180, 255, 0.09)';
+      ctx.fill();
     }
 
     // --- Y-axis: svara grid lines and labels ---
@@ -487,8 +545,6 @@ class PitchRenderer {
 
     // --- Pitch curve ---
     // Binary search to find visible data range (lazy rendering)
-    const visStart = this.viewStartTime;
-    const visEnd = this.viewStartTime + this.viewDuration;
     let lo = this._bisectLeft(this.pitchData, visStart) - 1;
     let hi = this._bisectRight(this.pitchData, visEnd) + 1;
     lo = Math.max(0, lo);

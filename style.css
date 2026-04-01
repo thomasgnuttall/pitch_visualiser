@@ -270,6 +270,40 @@ header h1 {
   color: var(--text);
 }
 
+#model-select {
+  background: rgba(155, 79, 209, 0.10);
+  border: 2px solid var(--nights);
+  color: var(--teal);
+  padding: 4px 10px;
+  border-radius: 0;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+#model-select:hover { border-color: var(--teal); }
+
+#model-select option { background: #0d0040; color: var(--text); }
+
+#transpose-select {
+  background: rgba(155, 79, 209, 0.10);
+  border: 2px solid var(--nights);
+  color: var(--teal);
+  padding: 4px 10px;
+  border-radius: 0;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+#transpose-select:hover { border-color: var(--teal); }
+
+#transpose-select option { background: #0d0040; color: var(--text); }
+
 #tonic-select {
   background: rgba(155, 79, 209, 0.10);
   border: 2px solid var(--nights);
@@ -536,6 +570,82 @@ header h1 {
   color: var(--text-muted);
   margin-left: 8px;
   letter-spacing: 0.06em;
+}
+
+/* ── Beat player ────────────────────────────────────────────────────────── */
+#beat-player {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.beat-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+  margin: 0 4px;
+}
+
+#beat-select {
+  background: rgba(155, 79, 209, 0.10);
+  border: 2px solid var(--border);
+  color: var(--teal);
+  padding: 4px 8px;
+  border-radius: 0;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+#beat-select:hover { border-color: var(--teal); }
+#beat-select option { background: #0d0040; color: var(--text); }
+
+#beat-toggle {
+  min-width: 32px;
+}
+
+#beat-tempo-display {
+  font-family: 'VT323', monospace;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  min-width: 56px;
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+
+#beat-player button {
+  background: rgba(155, 79, 209, 0.08);
+  border: 2px solid var(--border);
+  color: var(--text-muted);
+  padding: 5px 10px;
+  border-radius: 0;
+  cursor: pointer;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+#beat-player button:hover:not(:disabled) {
+  background: rgba(89, 195, 195, 0.12);
+  border-color: var(--teal);
+  color: var(--teal);
+  box-shadow: 0 0 8px var(--glow-t);
+}
+
+#beat-player button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+#beat-player button.active {
+  background: rgba(244, 91, 105, 0.18);
+  border-color: var(--coral);
+  color: var(--coral);
+  box-shadow: 0 0 10px var(--glow-c);
 }
 
 #zoom-controls {

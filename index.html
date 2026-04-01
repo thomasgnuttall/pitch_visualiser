@@ -24,17 +24,27 @@
           <button id="cache-trigger" class="cache-trigger">— cached files —</button>
           <div id="cache-menu" class="cache-menu hidden"></div>
         </div>
+
+        <label for="tonic-select">Sa:</label>
+        <select id="tonic-select"></select>
+
+        <select id="model-select" title="Pitch extraction model">
+          <option value="melodia">Melodia</option>
+          <option value="crepe">CREPE</option>
+          <option value="pyin">pYIN</option>
+        </select>
+
+        <label class="toggle-label">
+          <input type="checkbox" id="separate-toggle" checked>
+          Separate
+        </label>
+
+        <button id="process-btn">Extract Pitch</button>
+        <span id="process-status" class="process-status"></span>
       </div>
     </header>
 
     <div id="tonic-controls">
-      <label for="tonic-select">Sa (tonic):</label>
-      <select id="tonic-select"></select>
-      <button id="process-btn">Extract Pitch</button>
-      <label class="toggle-label">
-        <input type="checkbox" id="separate-toggle" checked>
-        Separate vocals
-      </label>
       <select id="raga-select" title="Highlight svaras for a raga">
         <option value="">— raga —</option>
       </select>
@@ -56,7 +66,10 @@
         <input type="range" id="speed-slider" min="0.25" max="2" value="1" step="0.05" style="width:80px">
         <span id="speed-label">1.00×</span>
       </label>
-      <span id="process-status" class="process-status"></span>
+      <label class="toggle-label">
+        <input type="checkbox" id="waveform-toggle">
+        Waveform
+      </label>
     </div>
 
     <div id="canvas-container">
@@ -78,6 +91,17 @@
       <button id="stop-btn" disabled>&#9632; Stop</button>
       <button id="loop-btn" disabled class="inactive">&#128257; Loop</button>
       <span id="time-display">0:00.0 / 0:00.0</span>
+      <div id="beat-player">
+        <span class="beat-divider"></span>
+        <select id="beat-select" title="Select a tala beat loop">
+          <option value="">-- tala --</option>
+        </select>
+        <button id="beat-toggle" disabled title="Play / stop beat loop">&#9654;</button>
+        <button id="beat-tempo-down" disabled title="Decrease tempo">-</button>
+        <span id="beat-tempo-display" title="Current BPM">--</span>
+        <button id="beat-tempo-up" disabled title="Increase tempo">+</button>
+      </div>
+
       <div id="zoom-controls">
         <label>X:</label>
         <button id="zoom-in">+</button>
@@ -106,8 +130,10 @@
   <script src="https://cdn.jsdelivr.net/npm/tone@14/build/Tone.js"></script>
   <script src="svaras.js"></script>
   <script src="ragas.js"></script>
+  <script src="beats.js"></script>
   <script src="renderer.js"></script>
   <script src="audio.js"></script>
+  <script src="beatPlayer.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

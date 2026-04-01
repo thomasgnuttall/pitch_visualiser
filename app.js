@@ -18,12 +18,14 @@
   const cacheMenu         = document.getElementById('cache-menu');
   const tonicSelect       = document.getElementById('tonic-select');
   const ragaSelect        = document.getElementById('raga-select');
+  const modelSelect       = document.getElementById('model-select');
   const separateToggle    = document.getElementById('separate-toggle');
   const transposeSelect   = document.getElementById('transpose-select');
   const speedSlider       = document.getElementById('speed-slider');
   const speedLabel        = document.getElementById('speed-label');
   const octaveFixToggle   = document.getElementById('octave-fix-toggle');
   const smoothToggle      = document.getElementById('smooth-toggle');
+  const waveformToggle    = document.getElementById('waveform-toggle');
   const smoothSigma       = document.getElementById('smooth-sigma');
   const processBtn        = document.getElementById('process-btn');
   const processStatus     = document.getElementById('process-status');
@@ -50,9 +52,38 @@
   const scrollThumb       = document.getElementById('scrollbar-thumb');
   const scrollTrack       = document.getElementById('scrollbar-track');
 
+  // --- Beat player DOM refs ---
+  const beatSelect     = document.getElementById('beat-select');
+  const beatToggle     = document.getElementById('beat-toggle');
+  const beatTempoDown  = document.getElementById('beat-tempo-down');
+  const beatTempoUp    = document.getElementById('beat-tempo-up');
+  const beatTempoDisp  = document.getElementById('beat-tempo-display');
+
   // --- Instances ---
-  const renderer = new PitchRenderer(canvas);
-  const audio    = new AudioEngine();
+  const renderer    = new PitchRenderer(canvas);
+  const audio       = new AudioEngine();
+  const beatPlayer  = new BeatPlayer();
+
+  // --- Waveform peak computation ---
+  async function computeWaveformPeaks(arrayBuffer, numBuckets) {
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const decoded  = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
+    const channel  = decoded.getChannelData(0);
+    const bucketSize = Math.ceil(channel.length / numBuckets);
+    const peaks = new Float32Array(numBuckets);
+    for (let b = 0; b < numBuckets; b++) {
+      let max = 0;
+      const start = b * bucketSize;
+      const end   = Math.min(start + bucketSize, channel.length);
+      for (let i = start; i < end; i++) {
+        const abs = Math.abs(channel[i]);
+        if (abs > max) max = abs;
+      }
+      peaks[b] = max;
+    }
+    audioCtx.close();
+    return { peaks, duration: decoded.duration };
+  }
 
   let rawPitchData = [];     // as returned by server (mod-1200)
   let pitchData    = [];     // what the renderer sees (may be unwrapped)
@@ -128,6 +159,10 @@
       hasAudio = true;
       updateButtons();
 
+      computeWaveformPeaks(arrayBuf, 4000).then(({ peaks, duration }) => {
+        renderer.setWaveform(peaks, duration);
+      }).catch(() => {});
+
       updateOverlay('Rendering pitch curve\u2026', '');
       applyPitchData(parsePitchCsv(data.pitchCsv));
       buildTransposeDropdown(parseFloat(tonicKey));
@@ -144,13 +179,33 @@
   populateCacheDropdown();
 
   // --- File selection ---
-  audioInput.addEventListener('change', (e) => {
+  audioInput.addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
     pendingFile = file;
     audioFilename.textContent = file.name;
-    processStatus.textContent = 'Ready to extract.';
     processBtn.disabled = false;
+
+    // Load audio immediately for playback + waveform
+    try {
+      const arrayBuf = await file.arrayBuffer();
+      await audio.loadArrayBuffer(arrayBuf);
+      hasAudio = true;
+      updateButtons();
+      noDataMsg.style.display = 'none';
+      updateDuration();
+
+      // Show waveform automatically
+      waveformToggle.checked = true;
+      renderer.showWaveform = true;
+      computeWaveformPeaks(arrayBuf, 4000).then(({ peaks, duration }) => {
+        renderer.setWaveform(peaks, duration);
+      }).catch(() => {});
+
+      processStatus.textContent = 'Audio loaded — ready to extract pitch.';
+    } catch (err) {
+      processStatus.textContent = 'Failed to load audio: ' + err.message;
+    }
   });
 
   // --- Transpose dropdown ---
@@ -253,6 +308,7 @@
     formData.append('audio', file);
     formData.append('tonic', tonicHz);
     formData.append('separate', separateToggle.checked);
+    formData.append('model', modelSelect.value);
 
     let jobId;
     try {
@@ -279,8 +335,8 @@
 
         if (event.stage === 'demucs') {
           updateOverlay('Demucs — source separation', event.msg);
-        } else if (event.stage === 'melodia') {
-          updateOverlay('Melodia — pitch extraction', event.msg);
+        } else if (event.stage === 'pitch') {
+          updateOverlay('Pitch extraction', event.msg);
         } else if (event.stage === 'done') {
           es.close();
 
@@ -291,6 +347,10 @@
             await audio.loadArrayBuffer(arrayBuf);
             hasAudio = true;
             updateButtons();
+
+            computeWaveformPeaks(arrayBuf, 4000).then(({ peaks, duration }) => {
+              renderer.setWaveform(peaks, duration);
+            }).catch(() => {});
           } catch (err) {
             hideOverlay();
             processStatus.textContent = 'Failed to load vocals: ' + err.message;
@@ -451,6 +511,10 @@
 
   octaveFixToggle.addEventListener('change', reprocessPitch);
   smoothToggle.addEventListener('change', reprocessPitch);
+  waveformToggle.addEventListener('change', () => {
+    renderer.showWaveform = waveformToggle.checked;
+    renderer.requestDraw();
+  });
   smoothSigma.addEventListener('input', () => { if (smoothToggle.checked) reprocessPitch(); });
 
   function parsePitchCsv(text) {
@@ -479,6 +543,9 @@
       renderer.setData(pitchData, totalDuration);
     } else {
       renderer.totalDuration = totalDuration;
+      renderer.viewDuration  = Math.min(30, totalDuration);
+      renderer.requestDraw();
+      if (renderer.onViewChange) renderer.onViewChange();
     }
 
     updateTimeDisplay(0);
@@ -675,6 +742,58 @@
       case '-':           renderer.zoomOut(); break;
       case 'f': case 'F': renderer.zoomFit(); break;
     }
+  });
+
+  // --- Beat player ---
+  const TEMPO_STEP = 5;
+
+  (function buildBeatDropdown() {
+    for (const beat of BEATS) {
+      const opt = document.createElement('option');
+      opt.value = beat.name;
+      opt.textContent = beat.name;
+      beatSelect.appendChild(opt);
+    }
+  })();
+
+  function updateBeatUI() {
+    const loaded = beatPlayer.isLoaded();
+    beatToggle.disabled    = !loaded;
+    beatTempoDown.disabled = !loaded;
+    beatTempoUp.disabled   = !loaded;
+    beatTempoDisp.textContent = loaded ? beatPlayer.getTempo() + ' bpm' : '--';
+    beatToggle.innerHTML = beatPlayer.isPlaying ? '&#9632;' : '&#9654;';
+    beatToggle.classList.toggle('active', beatPlayer.isPlaying);
+  }
+
+  beatSelect.addEventListener('change', async () => {
+    const name = beatSelect.value;
+    if (!name) {
+      beatPlayer.stop();
+      updateBeatUI();
+      return;
+    }
+    const beat = BEATS.find(b => b.name === name);
+    if (!beat) return;
+    try {
+      await beatPlayer.load(beat.file, beat.tempo);
+    } catch { /* ignore load errors */ }
+    updateBeatUI();
+  });
+
+  beatToggle.addEventListener('click', () => {
+    beatPlayer.toggle();
+    updateBeatUI();
+  });
+
+  beatTempoDown.addEventListener('click', () => {
+    beatPlayer.setTempo(Math.max(30, beatPlayer.getTempo() - TEMPO_STEP));
+    updateBeatUI();
+  });
+
+  beatTempoUp.addEventListener('click', () => {
+    beatPlayer.setTempo(Math.min(300, beatPlayer.getTempo() + TEMPO_STEP));
+    updateBeatUI();
   });
 
   // --- Helpers ---

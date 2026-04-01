@@ -28,7 +28,6 @@ import numpy as np
 from flask import Flask, request, jsonify, send_file, Response, stream_with_context
 from flask.helpers import send_from_directory
 
-from compiam.melody.pitch_extraction import Melodia
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
 log = logging.getLogger(__name__)
@@ -77,7 +76,54 @@ def hz_to_cents(freqs: np.ndarray, tonic: float) -> np.ndarray:
 
 # ── Pipeline ─────────────────────────────────────────────────────────────────
 
-def _run_pipeline(job_id: str, audio_path: str, tonic_hz: float, ext: str, orig_filename: str = "upload", separate: bool = True):
+def _extract_pitch_melodia(audio_path: str, tonic_hz: float) -> str:
+    from compiam.melody.pitch_extraction import Melodia
+    melodia = Melodia()
+    track   = melodia.extract(audio_path)
+    hz, times = track[:, 1], track[:, 0]
+    voiced = hz > 0
+    cents  = hz_to_cents(hz[voiced], tonic_hz) % 1200
+    return "\n".join(f"{t:.6f},{c:.6f}" for t, c in zip(times[voiced], cents)), int(voiced.sum())
+
+
+def _extract_pitch_crepe(audio_path: str, tonic_hz: float) -> str:
+    import crepe
+    import soundfile as sf
+    audio, sr = sf.read(audio_path)
+    if audio.ndim > 1:
+        audio = audio.mean(axis=1)
+    _, frequency, confidence, _ = crepe.predict(audio, sr, viterbi=True, verbose=0)
+    step_size_s = 0.01
+    times  = np.arange(len(frequency)) * step_size_s
+    voiced = (confidence > 0.5) & (frequency > 0)
+    cents  = hz_to_cents(frequency[voiced], tonic_hz) % 1200
+    return "\n".join(f"{t:.6f},{c:.6f}" for t, c in zip(times[voiced], cents)), int(voiced.sum())
+
+
+def _extract_pitch_pyin(audio_path: str, tonic_hz: float) -> str:
+    import librosa
+    audio, sr = librosa.load(audio_path, sr=None, mono=True)
+    f0, voiced_flag, _ = librosa.pyin(
+        audio, sr=sr,
+        fmin=librosa.note_to_hz('C2'),
+        fmax=librosa.note_to_hz('C7'),
+        frame_length=2048,
+    )
+    hop_s   = 512 / sr
+    times   = np.arange(len(f0)) * hop_s
+    voiced  = voiced_flag & (f0 > 0)
+    cents   = hz_to_cents(f0[voiced], tonic_hz) % 1200
+    return "\n".join(f"{t:.6f},{c:.6f}" for t, c in zip(times[voiced], cents)), int(voiced.sum())
+
+
+_EXTRACTORS = {
+    "melodia": _extract_pitch_melodia,
+    "crepe":   _extract_pitch_crepe,
+    "pyin":    _extract_pitch_pyin,
+}
+
+
+def _run_pipeline(job_id: str, audio_path: str, tonic_hz: float, ext: str, orig_filename: str = "upload", separate: bool = True, model: str = "melodia"):
     """Runs in a daemon thread.  Puts SSE-style dict events into the job queue."""
     q = _jobs[job_id]
 
@@ -90,7 +136,7 @@ def _run_pipeline(job_id: str, audio_path: str, tonic_hz: float, ext: str, orig_
         vocals_dir    = os.path.join(VOCALS_CACHE, audio_hash)
         vocals_dest   = os.path.join(vocals_dir, "vocals.wav")
         sep_suffix    = "" if separate else "_raw"
-        pitch_dir     = os.path.join(PITCH_CACHE, f"{audio_hash}_{tkey}{sep_suffix}")
+        pitch_dir     = os.path.join(PITCH_CACHE, f"{audio_hash}_{tkey}{sep_suffix}_{model}")
         pitch_path    = os.path.join(pitch_dir, "pitch.csv")
 
         # ── Save original audio to cache (always) ────────────────────────
@@ -102,10 +148,10 @@ def _run_pipeline(job_id: str, audio_path: str, tonic_hz: float, ext: str, orig_
         # ── Demucs (vocals stem for pitch extraction only) ────────────────
         if not separate:
             emit("demucs", "Source separation skipped")
-            melodia_input = original_path
+            pitch_input = original_path
         elif os.path.exists(vocals_dest):
             emit("demucs", "Vocals already cached — skipping Demucs")
-            melodia_input = vocals_dest
+            pitch_input = vocals_dest
         else:
             emit("demucs", "Separating vocals with Demucs…")
             cmd = [VENV_PYTHON, "-m", "demucs",
@@ -131,31 +177,23 @@ def _run_pipeline(job_id: str, audio_path: str, tonic_hz: float, ext: str, orig_
 
             shutil.copy2(stem, vocals_dest)
             emit("demucs", "Demucs done — vocals isolated")
-            melodia_input = vocals_dest
+            pitch_input = vocals_dest
 
-        # ── Melodia ──────────────────────────────────────────────────────
+        # ── Pitch extraction ─────────────────────────────────────────────
         if os.path.exists(pitch_path):
-            emit("melodia", "Pitch already cached — loading…")
+            emit("pitch", f"Pitch already cached ({model}) — loading…")
             with open(pitch_path) as f:
                 rows = f.read()
         else:
-            emit("melodia", "Extracting pitch with Melodia…")
-            melodia = Melodia()
-            track   = melodia.extract(melodia_input)   # (N,2): time, Hz
-
-            hz      = track[:, 1]
-            times   = track[:, 0]
-            voiced  = hz > 0
-            cents   = hz_to_cents(hz[voiced], tonic_hz) % 1200
-
-            rows = "\n".join(
-                f"{t:.6f},{c:.6f}"
-                for t, c in zip(times[voiced], cents)
-            )
+            emit("pitch", f"Extracting pitch with {model}…")
+            extractor = _EXTRACTORS.get(model)
+            if extractor is None:
+                raise ValueError(f"Unknown model: {model}")
+            rows, n_voiced = extractor(pitch_input, tonic_hz)
             os.makedirs(pitch_dir, exist_ok=True)
             with open(pitch_path, "w") as f:
                 f.write(rows)
-            emit("melodia", f"Melodia done — {voiced.sum():,} voiced frames")
+            emit("pitch", f"{model} done — {n_voiced:,} voiced frames")
 
         # ── Persist metadata for cache listing ───────────────────────────
         import time as _time
@@ -203,6 +241,9 @@ def process():
     if tonic_hz <= 0:
         return jsonify(error="Tonic must be > 0 Hz"), 400
     separate = request.form.get("separate", "true").lower() != "false"
+    model    = request.form.get("model", "melodia")
+    if model not in _EXTRACTORS:
+        return jsonify(error=f"Unknown model: {model}"), 400
 
     audio_file = request.files["audio"]
     ext = os.path.splitext(audio_file.filename)[1] or ".mp3"
@@ -221,7 +262,7 @@ def process():
 
     t = threading.Thread(
         target=_run_pipeline,
-        args=(job_id, tmp_path, tonic_hz, ext, orig_filename, separate),
+        args=(job_id, tmp_path, tonic_hz, ext, orig_filename, separate, model),
         daemon=True,
     )
     t.start()
@@ -371,6 +412,13 @@ def serve_original_audio(audio_hash: str):
     if not os.path.exists(path):
         return jsonify(error="Not found"), 404
     return send_file(path)
+
+
+@app.route("/beats/<path:filename>")
+def serve_beat(filename: str):
+    """Serve pre-recorded beat loop files."""
+    beats_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "beats")
+    return send_from_directory(beats_dir, filename)
 
 
 @app.route("/output/vocals/<audio_hash>/vocals.wav")
