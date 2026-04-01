@@ -50,15 +50,17 @@ class AudioEngine {
   _ensureNodes() {
     if (this._pitchShift) return;
 
-    // Share Tone.js's AudioContext so all nodes live in the same graph.
     const rawCtx = Tone.getContext().rawContext;
 
-    this._pitchShift  = new Tone.PitchShift({ pitch: 0, windowSize: 0.1 });
+    this._pitchShift = new Tone.PitchShift({ pitch: 0, windowSize: 0.1 });
     this._pitchShift.toDestination();
 
     // MediaElementAudioSourceNode can only be created once per element.
     this._mediaSource = rawCtx.createMediaElementSource(this._audioEl);
-    this._mediaSource.connect(this._pitchShift.input);
+
+    // Effect.input is a Tone.Gain wrapper; Effect.input.input is the native
+    // GainNode underneath it.  Native .connect() requires a native AudioNode.
+    this._mediaSource.connect(this._pitchShift.input.input);
   }
 
   // ── Loading ───────────────────────────────────────────────────────────────
@@ -98,8 +100,8 @@ class AudioEngine {
   play(fromTime) {
     if (!this._blobUrl) return;
 
-    const rawCtx = Tone.getContext().rawContext;
-    if (rawCtx.state === 'suspended') rawCtx.resume();
+    // Tone.start() resumes the AudioContext and is safe to call repeatedly.
+    Tone.start();
 
     if (fromTime !== undefined) {
       this._audioEl.currentTime = Math.max(0, Math.min(fromTime, this.duration));
