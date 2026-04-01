@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pitch Visualiser</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Almendra:ital,wght@0,400;0,700;1,400&family=Rajdhani:wght@300;400;500;600&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>Pitch Visualiser</h1>
+      <div id="file-controls">
+        <label class="file-btn">
+          Load Audio
+          <input type="file" id="audio-input" accept=".mp3,.wav,.ogg,.m4a,.flac,.aac" hidden>
+        </label>
+        <span id="audio-filename" class="filename"></span>
+
+        <div id="cache-dropdown" class="cache-dropdown">
+          <button id="cache-trigger" class="cache-trigger">— cached files —</button>
+          <div id="cache-menu" class="cache-menu hidden"></div>
+        </div>
+      </div>
+    </header>
+
+    <div id="tonic-controls">
+      <label for="tonic-select">Sa (tonic):</label>
+      <select id="tonic-select"></select>
+      <button id="process-btn">Extract Pitch</button>
+      <label class="toggle-label">
+        <input type="checkbox" id="separate-toggle" checked>
+        Separate vocals
+      </label>
+      <select id="raga-select" title="Highlight svaras for a raga">
+        <option value="">— raga —</option>
+      </select>
+      <label id="octave-fix-label" class="toggle-label">
+        <input type="checkbox" id="octave-fix-toggle">
+        Fix octave jumps
+      </label>
+      <label class="toggle-label">
+        <input type="checkbox" id="smooth-toggle">
+        Smooth
+      </label>
+      <input type="range" id="smooth-sigma" min="1" max="20" value="3" step="1" title="Gaussian sigma (frames)">
+      <label class="toggle-label" style="gap:6px">
+        Transpose:
+        <select id="transpose-select" disabled title="Transpose audio to a different tonic (pitch track unchanged)"></select>
+      </label>
+      <label class="toggle-label" style="gap:6px">
+        Speed:
+        <input type="range" id="speed-slider" min="0.25" max="2" value="1" step="0.05" style="width:80px">
+        <span id="speed-label">1.00×</span>
+      </label>
+      <span id="process-status" class="process-status"></span>
+    </div>
+
+    <div id="canvas-container">
+      <canvas id="pitch-canvas"></canvas>
+      <div id="no-data-msg">Load an audio file and click Extract Pitch to begin.</div>
+
+      <!-- Processing overlay -->
+      <div id="processing-overlay" class="hidden">
+        <div id="processing-box">
+          <div id="processing-spinner"></div>
+          <div id="processing-stage">Initialising&hellip;</div>
+          <div id="processing-detail"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="transport">
+      <button id="play-btn" disabled>&#9654; Play</button>
+      <button id="stop-btn" disabled>&#9632; Stop</button>
+      <button id="loop-btn" disabled class="inactive">&#128257; Loop</button>
+      <span id="time-display">0:00.0 / 0:00.0</span>
+      <div id="zoom-controls">
+        <label>X:</label>
+        <button id="zoom-in">+</button>
+        <button id="zoom-out">&minus;</button>
+        <button id="zoom-fit">Fit</button>
+        <label>Y:</label>
+        <button id="zoom-y-in">+</button>
+        <button id="zoom-y-out">&minus;</button>
+        <button id="zoom-y-fit">Fit</button>
+      </div>
+    </div>
+
+    <div id="selection-info" class="hidden">
+      Selection: <span id="sel-start">-</span> &ndash; <span id="sel-end">-</span>
+      (<span id="sel-duration">-</span>s)
+      <button id="clear-selection">Clear</button>
+    </div>
+
+    <div id="scrollbar-container">
+      <div id="scrollbar-track">
+        <div id="scrollbar-thumb"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/tone@14/build/Tone.js"></script>
+  <script src="svaras.js"></script>
+  <script src="ragas.js"></script>
+  <script src="renderer.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
