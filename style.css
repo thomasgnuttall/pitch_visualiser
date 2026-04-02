@@ -34,6 +34,9 @@ body {
   image-rendering: pixelated;  /* slight 16-bit crispness */
 }
 
+body.no-atmosphere::before { display: none; }
+body.no-starfield::after  { display: none; }
+
 /* Layered dreamscape atmosphere */
 body::before {
   content: '';
@@ -106,6 +109,8 @@ header h1 {
   color: var(--teal);
   white-space: nowrap;
   text-shadow: 0 0 14px var(--glow-t), 0 0 30px rgba(89,195,195,0.2);
+  cursor: pointer;
+  user-select: none;
 }
 
 #file-controls {
@@ -178,7 +183,7 @@ header h1 {
   top: calc(100% + 4px);
   left: 0;
   z-index: 100;
-  background: #0d0040;
+  background: var(--bg1);
   border: 2px solid var(--nights);
   min-width: 320px;
   max-height: 260px;
@@ -266,7 +271,7 @@ header h1 {
 }
 
 #raga-select option {
-  background: #0d0040;
+  background: var(--bg1);
   color: var(--text);
 }
 
@@ -285,7 +290,7 @@ header h1 {
 
 #model-select:hover { border-color: var(--teal); }
 
-#model-select option { background: #0d0040; color: var(--text); }
+#model-select option { background: var(--bg1); color: var(--text); }
 
 #transpose-select {
   background: rgba(155, 79, 209, 0.10);
@@ -302,7 +307,7 @@ header h1 {
 
 #transpose-select:hover { border-color: var(--teal); }
 
-#transpose-select option { background: #0d0040; color: var(--text); }
+#transpose-select option { background: var(--bg1); color: var(--text); }
 
 #tonic-select {
   background: rgba(155, 79, 209, 0.10);
@@ -323,7 +328,7 @@ header h1 {
 
 #tonic-select option,
 #tonic-select optgroup {
-  background: #0d0040;
+  background: var(--bg1);
   color: var(--text);
 }
 
@@ -433,7 +438,7 @@ header h1 {
 #canvas-container {
   flex: 1;
   position: relative;
-  background: #06001e;
+  background: var(--bg0);
   border: 2px solid var(--border);
   overflow: hidden;
   min-height: 200px;
@@ -447,6 +452,8 @@ header h1 {
   height: 100%;
   display: block;
 }
+
+.no-scanlines #canvas-container::after { display: none; }
 
 /* Scanline overlay — 16-bit CRT feel */
 #canvas-container::after {
@@ -471,7 +478,7 @@ header h1 {
   transform: translate(-50%, -50%);
   font-family: 'Almendra', serif;
   font-size: 1rem;
-  color: rgba(155, 79, 209, 0.35);
+  color: var(--text-muted);
   pointer-events: none;
   letter-spacing: 0.05em;
   text-align: center;
@@ -604,7 +611,7 @@ header h1 {
 }
 
 #beat-select:hover { border-color: var(--teal); }
-#beat-select option { background: #0d0040; color: var(--text); }
+#beat-select option { background: var(--bg1); color: var(--text); }
 
 #beat-toggle {
   min-width: 32px;
@@ -723,7 +730,7 @@ header h1 {
 }
 
 #tanpura-tonic:hover { border-color: var(--teal); }
-#tanpura-tonic option { background: #0d0040; color: var(--text); }
+#tanpura-tonic option { background: var(--bg1); color: var(--text); }
 
 #zoom-controls {
   margin-left: auto;

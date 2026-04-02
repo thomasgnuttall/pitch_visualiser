@@ -71,6 +71,12 @@
   const beatPlayer     = new BeatPlayer();
   const tanpuraPlayer  = new TanpuraPlayer();
 
+  // --- Theme cycling on title click ---
+  document.querySelector('header h1').addEventListener('click', () => {
+    cycleTheme();
+    renderer.requestDraw();
+  });
+
   // --- Waveform peak computation ---
   async function computeWaveformPeaks(arrayBuffer, numBuckets) {
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();

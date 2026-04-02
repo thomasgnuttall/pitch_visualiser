@@ -420,7 +420,8 @@ class PitchRenderer {
     const visEnd   = this.viewStartTime + this.viewDuration;
 
     // Background
-    ctx.fillStyle = '#06001e';
+    const tc = currentTheme.canvas;
+    ctx.fillStyle = tc.bg;
     ctx.fillRect(0, 0, w, h);
 
     // --- Selection highlight ---
@@ -428,9 +429,9 @@ class PitchRenderer {
       const x1 = Math.max(plotL, this._timeToX(this.selection.start));
       const x2 = Math.min(plotR, this._timeToX(this.selection.end));
       if (x2 > x1) {
-        ctx.fillStyle = 'rgba(89, 195, 195, 0.08)';
+        ctx.fillStyle = tc.selectionFill;
         ctx.fillRect(x1, plotT, x2 - x1, plotH);
-        ctx.strokeStyle = 'rgba(89, 195, 195, 0.35)';
+        ctx.strokeStyle = tc.selectionStroke;
         ctx.lineWidth = 1;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
@@ -476,7 +477,7 @@ class PitchRenderer {
         ctx.lineTo(x, y);
       }
       ctx.closePath();
-      ctx.fillStyle = 'rgba(120, 180, 255, 0.09)';
+      ctx.fillStyle = tc.waveform;
       ctx.fill();
     }
 
@@ -499,10 +500,10 @@ class PitchRenderer {
 
       // Grid line
       if (isActive) {
-        ctx.strokeStyle = isSa ? 'rgba(255, 215, 0, 0.45)' : 'rgba(89, 195, 195, 0.25)';
+        ctx.strokeStyle = isSa ? tc.gridSa : tc.gridActive;
         ctx.lineWidth   = isSa ? 1.5 : 1;
       } else {
-        ctx.strokeStyle = 'rgba(155, 79, 209, 0.06)';
+        ctx.strokeStyle = tc.gridInactive;
         ctx.lineWidth   = 1;
       }
       ctx.beginPath();
@@ -512,8 +513,8 @@ class PitchRenderer {
 
       // Label
       ctx.fillStyle = isActive
-        ? (isSa ? '#ffd700' : '#59c3c3')
-        : '#3a1a6a';
+        ? (isSa ? tc.labelSa : tc.labelActive)
+        : tc.labelInactive;
       ctx.fillText(tick.label, plotL - 6, y);
 
       this._tickHits.push({ baseName, y });
@@ -522,7 +523,7 @@ class PitchRenderer {
     // --- X-axis: time labels ---
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    ctx.fillStyle = '#3a1a6a';
+    ctx.fillStyle = tc.timeLabel;
     ctx.font = '11px VT323, Courier New, monospace';
 
     const timeStep = this._niceTimeStep(this.viewDuration, plotW);
@@ -532,7 +533,7 @@ class PitchRenderer {
       if (x < plotL || x > plotR) continue;
 
       // Short tick mark
-      ctx.strokeStyle = 'rgba(155, 79, 209, 0.12)';
+      ctx.strokeStyle = tc.timeTick;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x, plotB);
@@ -575,12 +576,12 @@ class PitchRenderer {
     }
 
     // Glow pass (wide, semi-transparent)
-    ctx.strokeStyle = 'rgba(244, 91, 105, 0.25)';
+    ctx.strokeStyle = tc.pitchGlow;
     ctx.lineWidth = 5;
     ctx.stroke();
 
     // Crisp pass
-    ctx.strokeStyle = '#f45b69';
+    ctx.strokeStyle = tc.pitch;
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
@@ -588,7 +589,7 @@ class PitchRenderer {
     const phX = this._timeToX(this.playheadTime);
     if (phX >= plotL && phX <= plotR) {
       // Glow pass
-      ctx.strokeStyle = 'rgba(255, 215, 0, 0.2)';
+      ctx.strokeStyle = tc.playheadGlow;
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.moveTo(phX, plotT);
@@ -596,7 +597,7 @@ class PitchRenderer {
       ctx.stroke();
 
       // Crisp pass
-      ctx.strokeStyle = '#ffd700';
+      ctx.strokeStyle = tc.playhead;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(phX, plotT);
@@ -604,7 +605,7 @@ class PitchRenderer {
       ctx.stroke();
 
       // Triangle marker
-      ctx.fillStyle = '#ffd700';
+      ctx.fillStyle = tc.playheadFill;
       ctx.beginPath();
       ctx.moveTo(phX - 5, plotT);
       ctx.lineTo(phX + 5, plotT);
@@ -614,7 +615,7 @@ class PitchRenderer {
     }
 
     // --- Plot border ---
-    ctx.strokeStyle = 'rgba(155, 79, 209, 0.15)';
+    ctx.strokeStyle = tc.plotBorder;
     ctx.lineWidth = 1;
     ctx.strokeRect(plotL, plotT, plotW, plotH);
   }
