@@ -63,7 +63,7 @@
       </label>
       <label class="toggle-label" style="gap:6px">
         Speed:
-        <input type="range" id="speed-slider" min="0.25" max="2" value="1" step="0.05" style="width:80px">
+        <input type="range" id="speed-slider" min="0.25" max="2" value="1" step="0.05">
         <span id="speed-label">1.00×</span>
       </label>
       <label class="toggle-label">
@@ -100,6 +100,14 @@
         <button id="beat-tempo-down" disabled title="Decrease tempo">-</button>
         <span id="beat-tempo-display" title="Current BPM">--</span>
         <button id="beat-tempo-up" disabled title="Increase tempo">+</button>
+        <input type="range" id="beat-volume" min="0" max="1" value="0.7" step="0.01" title="Beat volume" class="beat-volume-slider">
+      </div>
+
+      <div id="tanpura-player">
+        <span class="beat-divider"></span>
+        <button id="tanpura-toggle" title="Play / stop tanpura drone">&#9654; Tanpura</button>
+        <select id="tanpura-tonic" title="Tanpura tonic"></select>
+        <input type="range" id="tanpura-volume" min="0" max="1" value="0.5" step="0.01" title="Tanpura volume" class="beat-volume-slider">
       </div>
 
       <div id="zoom-controls">
@@ -134,6 +142,7 @@
   <script src="renderer.js"></script>
   <script src="audio.js"></script>
   <script src="beatPlayer.js"></script>
+  <script src="tanpuraPlayer.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

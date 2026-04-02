@@ -58,11 +58,18 @@
   const beatTempoDown  = document.getElementById('beat-tempo-down');
   const beatTempoUp    = document.getElementById('beat-tempo-up');
   const beatTempoDisp  = document.getElementById('beat-tempo-display');
+  const beatVolume     = document.getElementById('beat-volume');
+
+  // --- Tanpura DOM refs ---
+  const tanpuraToggle = document.getElementById('tanpura-toggle');
+  const tanpuraTonic  = document.getElementById('tanpura-tonic');
+  const tanpuraVolume = document.getElementById('tanpura-volume');
 
   // --- Instances ---
-  const renderer    = new PitchRenderer(canvas);
-  const audio       = new AudioEngine();
-  const beatPlayer  = new BeatPlayer();
+  const renderer       = new PitchRenderer(canvas);
+  const audio          = new AudioEngine();
+  const beatPlayer     = new BeatPlayer();
+  const tanpuraPlayer  = new TanpuraPlayer();
 
   // --- Waveform peak computation ---
   async function computeWaveformPeaks(arrayBuffer, numBuckets) {
@@ -794,6 +801,50 @@
   beatTempoUp.addEventListener('click', () => {
     beatPlayer.setTempo(Math.min(300, beatPlayer.getTempo() + TEMPO_STEP));
     updateBeatUI();
+  });
+
+  beatVolume.addEventListener('input', () => {
+    beatPlayer.setVolume(parseFloat(beatVolume.value));
+  });
+
+  // Set initial volume to match slider default
+  beatPlayer.setVolume(parseFloat(beatVolume.value));
+
+  // --- Tanpura player ---
+  const TANPURA_NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+  (function buildTanpuraTonicDropdown() {
+    TANPURA_NOTES.forEach((name, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = name;
+      if (i === 2) opt.selected = true;   // D = original recording
+      tanpuraTonic.appendChild(opt);
+    });
+  })();
+
+  // Pre-load the tanpura sample
+  tanpuraPlayer.load('/tanpura/tanpura.wav').catch(() => {});
+  tanpuraPlayer.setVolume(parseFloat(tanpuraVolume.value));
+
+  function updateTanpuraUI() {
+    tanpuraToggle.innerHTML = tanpuraPlayer.isPlaying
+      ? '&#9632; Tanpura'
+      : '&#9654; Tanpura';
+    tanpuraToggle.classList.toggle('active', tanpuraPlayer.isPlaying);
+  }
+
+  tanpuraToggle.addEventListener('click', () => {
+    tanpuraPlayer.toggle();
+    updateTanpuraUI();
+  });
+
+  tanpuraTonic.addEventListener('change', () => {
+    tanpuraPlayer.setTonic(parseInt(tanpuraTonic.value, 10));
+  });
+
+  tanpuraVolume.addEventListener('input', () => {
+    tanpuraPlayer.setVolume(parseFloat(tanpuraVolume.value));
   });
 
   // --- Helpers ---

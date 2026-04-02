@@ -398,7 +398,8 @@ header h1 {
   transform: rotate(45deg);
 }
 
-#smooth-sigma {
+#smooth-sigma,
+#speed-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 72px;
@@ -409,7 +410,8 @@ header h1 {
   cursor: pointer;
 }
 
-#smooth-sigma::-webkit-slider-thumb {
+#smooth-sigma::-webkit-slider-thumb,
+#speed-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 10px;
   height: 10px;
@@ -419,7 +421,8 @@ header h1 {
   cursor: pointer;
 }
 
-#smooth-sigma::-moz-range-thumb {
+#smooth-sigma::-moz-range-thumb,
+#speed-slider::-moz-range-thumb {
   width: 10px; height: 10px;
   border-radius: 0;
   background: var(--teal);
@@ -641,12 +644,86 @@ header h1 {
   cursor: default;
 }
 
-#beat-player button.active {
+.beat-volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 52px;
+  height: 3px;
+  background: rgba(155, 79, 209, 0.25);
+  border-radius: 0;
+  outline: none;
+  cursor: pointer;
+  margin-left: 4px;
+}
+
+.beat-volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+  background: var(--teal);
+  box-shadow: 0 0 6px var(--glow-t);
+  cursor: pointer;
+}
+
+.beat-volume-slider::-moz-range-thumb {
+  width: 10px; height: 10px;
+  border-radius: 0;
+  background: var(--teal);
+  border: none; cursor: pointer;
+}
+
+#beat-player button.active,
+#tanpura-player button.active {
   background: rgba(244, 91, 105, 0.18);
   border-color: var(--coral);
   color: var(--coral);
   box-shadow: 0 0 10px var(--glow-c);
 }
+
+/* ── Tanpura player ─────────────────────────────────────────────────────── */
+#tanpura-player {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#tanpura-player button {
+  background: rgba(155, 79, 209, 0.08);
+  border: 2px solid var(--border);
+  color: var(--text-muted);
+  padding: 5px 10px;
+  border-radius: 0;
+  cursor: pointer;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+#tanpura-player button:hover {
+  background: rgba(89, 195, 195, 0.12);
+  border-color: var(--teal);
+  color: var(--teal);
+  box-shadow: 0 0 8px var(--glow-t);
+}
+
+#tanpura-tonic {
+  background: rgba(155, 79, 209, 0.10);
+  border: 2px solid var(--border);
+  color: var(--teal);
+  padding: 4px 8px;
+  border-radius: 0;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+#tanpura-tonic:hover { border-color: var(--teal); }
+#tanpura-tonic option { background: #0d0040; color: var(--text); }
 
 #zoom-controls {
   margin-left: auto;

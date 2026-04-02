@@ -421,6 +421,13 @@ def serve_beat(filename: str):
     return send_from_directory(beats_dir, filename)
 
 
+@app.route("/tanpura/<path:filename>")
+def serve_tanpura(filename: str):
+    """Serve tanpura drone files."""
+    tanpura_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tanpura")
+    return send_from_directory(tanpura_dir, filename)
+
+
 @app.route("/output/vocals/<audio_hash>/vocals.wav")
 def serve_vocals(audio_hash: str):
     if ".." in audio_hash or "/" in audio_hash:
