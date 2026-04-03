@@ -762,10 +762,17 @@
 
   (function buildBeatDropdown() {
     for (const beat of BEATS) {
-      const opt = document.createElement('option');
-      opt.value = beat.name;
-      opt.textContent = beat.name;
-      beatSelect.appendChild(opt);
+      if (beat.separator) {
+        const opt = document.createElement('option');
+        opt.disabled = true;
+        opt.textContent = beat.separator;
+        beatSelect.appendChild(opt);
+      } else {
+        const opt = document.createElement('option');
+        opt.value = beat.name;
+        opt.textContent = beat.name;
+        beatSelect.appendChild(opt);
+      }
     }
   })();
 
